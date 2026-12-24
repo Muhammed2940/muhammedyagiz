@@ -1,0 +1,9 @@
+# Yayına çıkmayacak klasörler
+_yedekler/
+_eski-tasarim/
+
+# Sistem dosyaları
+desktop.ini
+Thumbs.db
+.DS_Store
+.vscode/
