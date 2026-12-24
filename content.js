@@ -1,5 +1,5 @@
 // Bu dosya yönetim panelinden (admin.html) düzenlenir.
-// Son kayıt: 23.12.2026 14:19:45
+// Son kayıt: 24.12.2026 10:59:10
 window.SITE_CONTENT = {
   "profile": {
     "name": "Muhammed Yağız",
