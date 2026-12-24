@@ -741,3 +741,14 @@ h3 { font-size: 1.55rem; }
     .cta-band::before { display: none; }
 }
 
+
+/* ---------- Ana sayfa: "Muhammed Yağız kimdir?" (düz HTML, SEO) ---------- */
+.kimdir { border-top: 1px solid var(--line); color: var(--text); }
+.kimdir h2 { margin: .75rem 0 1.25rem; }
+.kimdir .lead { max-width: 820px; }
+.kimdir-liste { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 2.5rem; }
+.kimdir-liste li { padding-left: 1rem; border-left: 2px solid var(--brass-light); color: var(--text-soft); line-height: 1.65; }
+.kimdir-liste strong { color: var(--text); }
+.kimdir-link { margin-top: 2rem; color: var(--text-soft); }
+.kimdir-link a { color: var(--brass); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 760px) { .kimdir-liste { grid-template-columns: 1fr; } }
