@@ -76,6 +76,12 @@
                 ]),
                 GROUP('Bölüm Başlıkları', [ROW(T('venturesEyebrow', 'Girişimler: etiket'), T('venturesTitle', 'Girişimler: başlık')), ROW(T('impactEyebrow', 'Sosyal etki: etiket'), T('impactTitle', 'Sosyal etki: başlık'))]),
                 GROUP('Kurumlar & İş Ortaklıkları', [T('partnersTitle', 'Başlık'), { k: 'partners', t: 'strings', l: 'Kurum adları', placeholder: 'KURUM ADI' }]),
+                GROUP('“Muhammed Yağız kimdir?” bölümü (sayfanın en altı)', [
+                    T('eyebrow', 'Üst etiket'),
+                    T('title', 'Başlık', 'Boş bırakılırsa bölüm gizlenir'),
+                    TA('intro', 'Giriş paragrafı', 'Google bu metni okur. <code>**kelime**</code> kalın, <code>*kelime*</code> italik yazar.', 4),
+                    { k: 'items', t: 'list', l: 'Maddeler', title: 'label', item: { label: '', text: '' }, fields: [T('label', 'Madde başlığı', 'Örn: Girişimler'), TA('text', 'Metin', '<code>*kelime*</code> italik yazar.', 3)] },
+                ], 'kimdir'),
             ],
         },
         {
@@ -649,6 +655,31 @@
         return parseContentFile(text);
     }
 
+
+    // Ana sayfadaki "kimdir" düz metni (Google için) — render.js'teki kimdirHtml ile aynı çıktı.
+    const kEsc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const kRich = s => kEsc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>');
+    function kimdirHtml(k) {
+        k = k || {};
+        const items = (Array.isArray(k.items) ? k.items : []).filter(i => i && (i.label || i.text));
+        return '\n            <span class="eyebrow">' + kEsc(k.eyebrow) + '</span>' +
+            '\n            <h2 id="kimdir-baslik">' + kEsc(k.title) + '</h2>' +
+            '\n            <p class="lead">' + kRich(k.intro) + '</p>' +
+            (items.length ? '\n            <ul class="kimdir-liste">' + items.map(i => '\n                <li>' + (i.label ? '<strong>' + kEsc(i.label) + ':</strong> ' : '') + kRich(i.text) + '</li>').join('') + '\n            </ul>' : '') +
+            '\n            ';
+    }
+    async function syncKimdir() {
+        if (!data.home || !data.home.kimdir) return;
+        const A = '<!--KIMDIR:BASLA-->', B = '<!--KIMDIR:BITIS-->';
+        const meta = await ghMeta('index.html');
+        if (!meta) return;
+        const raw = await ghApi('/contents/index.html' + ghRef(), { accept: 'application/vnd.github.raw' });
+        const i = raw.indexOf(A), j = raw.indexOf(B);
+        if (i < 0 || j < i) return;
+        const next = raw.slice(0, i + A.length) + kimdirHtml(data.home.kimdir) + raw.slice(j);
+        if (next !== raw) await ghPut('index.html', toB64(next), 'Panelden "Kimdir" metni güncellendi', meta.sha);
+    }
+
     async function publish() {
         if (publishing) return;
         publishing = true;
@@ -661,6 +692,7 @@
             const text = serialize(data);
             const res = await ghPut('content.js', toB64(text), 'Panelden içerik güncellendi (' + new Date().toLocaleString('tr-TR') + ')', meta && meta.sha);
             ghSha = res && res.content ? res.content.sha : null;
+            try { await syncKimdir(); } catch (e) { toast('İçerik yayınlandı, ama ana sayfadaki “kimdir” metni güncellenemedi: ' + e.message, true); }
             original = clone(data);
             dirty = false;
             localStorage.removeItem(DRAFT_KEY);

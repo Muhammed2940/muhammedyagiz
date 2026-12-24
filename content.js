@@ -107,7 +107,30 @@ window.SITE_CONTENT = {
       "İLGE ACADEMY",
       "EMROİT ",
       "ORAC TEKNOLOJİ"
-    ]
+    ],
+    "kimdir": {
+      "eyebrow": "Kısaca",
+      "title": "Muhammed Yağız kimdir?",
+      "intro": "**Muhammed Yağız** (tam adıyla Muhammed Abdulbasit Yağız), Türk girişimci, yatırımcı, yazılım geliştirici ve yazardır. Hekzapot Software, Hacktapot Akademi ve Tekzon Teknoloji'nin kurucu ortağı; İlge Gençlik Bilişim Derneği'nin başkanı ve *Yektanın Dirilişi* romanının yazarıdır.",
+      "items": [
+        {
+          "label": "Girişimler",
+          "text": "Yapay zekâ ve yazılım çözümleri geliştiren Hekzapot Software ile siber güvenlik eğitimi veren Hacktapot Akademi'nin kurucu ortağı; Tekzon Teknoloji Yatırım ve Danışmanlık çatısı altında girişim sermayesi ve dijital dönüşüm danışmanlığı yürütüyor."
+        },
+        {
+          "label": "Sivil toplum",
+          "text": "2024'ten bu yana İlge Gençlik Bilişim Derneği başkanı. TEKNOAHİ programıyla öğrencilere yapay zekâ, oyun geliştirme ve dijital içerik eğitimi veriyor; 65'ten fazla TEKNOFEST ve TÜBİTAK projesinde mentörlük yaptı."
+        },
+        {
+          "label": "Eğitim ve teknoloji",
+          "text": "Mode Academy'de bilişim uzmanı ve teknik mentor. 2019'da web ve mobil geliştirici olarak başladığı kariyerinde serbest yazılım mimarı olarak çok sayıda projede çalıştı."
+        },
+        {
+          "label": "Kitaplar",
+          "text": "*Yektanın Dirilişi* yayımlandı; *Kur'an'daki Matematiksel Nizam* ve *Prangalı Zihinler* yazım aşamasında."
+        }
+      ]
+    }
   },
   "cta": {
     "eyebrow": "Birlikte Çalışalım",

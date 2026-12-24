@@ -18,6 +18,20 @@
     const rich = s => esc(s).replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/\n/g, '<br>');
     const paras = s => String(s || '').split(/\n\s*\n|\n/).map(p => p.trim()).filter(Boolean).map(p => `<p>${rich(p)}</p>`).join('');
     const list = a => Array.isArray(a) ? a : [];
+
+    // "Muhammed Yağız kimdir?" bölümü (ana sayfanın altı). Aynı HTML'i yönetim paneli
+    // yayınlarken index.html içine de yazar; Google düz metni okur.
+    // **kalın** ve *italik* desteklenir.
+    const kimdirRich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>');
+    function kimdirHtml(k) {
+        k = k || {};
+        const items = list(k.items).filter(i => i && (i.label || i.text));
+        return '\n            <span class="eyebrow">' + esc(k.eyebrow) + '</span>' +
+            '\n            <h2 id="kimdir-baslik">' + esc(k.title) + '</h2>' +
+            '\n            <p class="lead">' + kimdirRich(k.intro) + '</p>' +
+            (items.length ? '\n            <ul class="kimdir-liste">' + items.map(i => '\n                <li>' + (i.label ? '<strong>' + esc(i.label) + ':</strong> ' : '') + kimdirRich(i.text) + '</li>').join('') + '\n            </ul>' : '') +
+            '\n            ';
+    }
     const pad = i => String(i + 1).padStart(2, '0');
     const d = i => ['', ' d1', ' d2', ' d3'][i % 4];
     const slug = s => String(s || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -435,6 +449,8 @@
         if (h) h.innerHTML = header(C, page);
         if (f) f.innerHTML = footer(C);
         if (m) m.innerHTML = PAGES[page](C);
+        const kb = document.getElementById('kimdirIcerik');
+        if (kb && C.home && C.home.kimdir) { kb.innerHTML = kimdirHtml(C.home.kimdir); document.getElementById('kimdir').hidden = !C.home.kimdir.title; }
         if (page === 'books') {
             let host = document.getElementById('readerHost');
             if (!host) { host = document.createElement('div'); host.id = 'readerHost'; document.body.appendChild(host); }
