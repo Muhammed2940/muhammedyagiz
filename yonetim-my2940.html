@@ -157,7 +157,7 @@
         }
     </style>
 </head>
-<body>
+<body class="locked">
     <div class="app" id="app">
         <aside class="side">
             <div class="side-brand">
@@ -213,7 +213,7 @@
                 <div class="hint">GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens. Yalnızca bu depoyu seçin, “Contents” iznini “Read and write” yapın.</div></div>
             <p class="gh-msg" id="ghMsg"></p>
             <div class="gh-actions">
-                <button type="button" class="btn" id="ghDisconnect" hidden><i class="fa-solid fa-link-slash"></i> Bağlantıyı Kaldır</button>
+                <button type="button" class="btn" id="ghDisconnect" hidden><i class="fa-solid fa-link-slash"></i> Çıkış Yap</button>
                 <span style="flex:1"></span>
                 <button type="button" class="btn" id="ghCancel">Vazgeç</button>
                 <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plug"></i> Bağlan</button>
@@ -221,7 +221,82 @@
         </form>
     </dialog>
 
+    <!-- Giriş ekranı: GitHub erişim anahtarı doğrulanmadan panel açılmaz. -->
+    <style>
+        body.locked > *:not(#gate) { display: none !important; }
+        #gate { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 1.5rem; background: radial-gradient(ellipse at top, #1b2336, #0E1320 70%); font-family: 'Inter', system-ui, sans-serif; }
+        #gate[hidden] { display: none; }
+        .gate-card { width: min(420px, 100%); background: #151B2B; border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 2.2rem 2rem; color: #E9EAEE; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+        .gate-mark { width: 52px; height: 52px; display: grid; place-items: center; border: 1px solid #C9A66B; color: #C9A66B; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 1.4rem; margin-bottom: 1.4rem; }
+        .gate-card h1 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 1.8rem; margin: 0 0 .35rem; }
+        .gate-card p { color: #9AA0AE; font-size: .9rem; line-height: 1.55; margin: 0 0 1.4rem; }
+        .gate-card label { display: block; font-size: .78rem; letter-spacing: .04em; color: #C9CDD6; margin-bottom: .45rem; }
+        .gate-card input { width: 100%; box-sizing: border-box; padding: .8rem .9rem; border-radius: 8px; border: 1px solid rgba(255,255,255,.14); background: #0E1320; color: #fff; font: inherit; }
+        .gate-card input:focus { outline: 2px solid #C9A66B; outline-offset: 1px; border-color: transparent; }
+        .gate-card button { width: 100%; margin-top: 1rem; padding: .85rem; border: 0; border-radius: 8px; background: #A07C45; color: #fff; font: 600 .95rem 'Inter', sans-serif; cursor: pointer; }
+        .gate-card button:hover { background: #b08a50; }
+        .gate-card button:disabled { opacity: .6; cursor: wait; }
+        .gate-msg { min-height: 1.3em; margin-top: .9rem; font-size: .85rem; color: #f3a99f; }
+        .gate-msg.ok { color: #8fd3b0; }
+        .gate-foot { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.4rem; font-size: .8rem; }
+        .gate-foot a { color: #C9A66B; text-decoration: none; }
+        .gate-foot a:hover { text-decoration: underline; }
+    </style>
+    <div id="gate" hidden>
+        <form class="gate-card" id="gateForm" autocomplete="off">
+            <div class="gate-mark">MY</div>
+            <h1>Yönetim Girişi</h1>
+            <p>Devam etmek için GitHub erişim anahtarınızı girin. Anahtar yalnızca bu tarayıcıda saklanır.</p>
+            <label for="gateToken">GitHub erişim anahtarı</label>
+            <input type="password" id="gateToken" name="token" placeholder="github_pat_…" required>
+            <button type="submit" id="gateBtn">Giriş Yap</button>
+            <div class="gate-msg" id="gateMsg" role="status"></div>
+            <div class="gate-foot">
+                <a href="/">← Siteye dön</a>
+                <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Anahtar oluştur</a>
+            </div>
+        </form>
+    </div>
+
     <script src="content.js"></script>
-    <script src="admin.js"></script>
+    <script>
+    (function () {
+        var KEY = 'my-admin-github-v1', OWNER = 'Muhammed2940', REPO = 'muhammedyagiz';
+        var gate = document.getElementById('gate'), msg = document.getElementById('gateMsg'), btn = document.getElementById('gateBtn');
+        function startPanel() {
+            document.body.classList.remove('locked'); gate.hidden = true;
+            var s = document.createElement('script'); s.src = 'admin.js'; document.body.appendChild(s);
+        }
+        async function check(token) {
+            var r; try { r = await fetch('https://api.github.com/repos/' + OWNER + '/' + REPO, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token } }); } catch (e) { throw new Error('GitHub\'a ulaşılamadı. İnternet bağlantınızı kontrol edin.'); }
+            if (r.status === 401) throw new Error('Anahtar geçersiz veya süresi dolmuş.');
+            if (!r.ok) throw new Error('Bu anahtarın sitenin deposuna erişimi yok.');
+            var j = await r.json();
+            if (j.permissions && !j.permissions.push) throw new Error('Bu anahtarın depoya yazma izni yok.');
+            return true;
+        }
+        function showForm(text) { gate.hidden = false; msg.className = 'gate-msg'; msg.textContent = text || ''; document.getElementById('gateToken').focus(); }
+        // Bilgisayardaki klasörden (file://) açılınca giriş istenmez.
+        if (!/^https?:$/.test(location.protocol)) { startPanel(); return; }
+        document.body.classList.add('locked');
+        var saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+        if (saved && saved.token) {
+            gate.hidden = false; msg.className = 'gate-msg ok'; msg.textContent = 'Kayıtlı oturum doğrulanıyor…'; btn.disabled = true;
+            check(saved.token).then(startPanel).catch(function (e) { localStorage.removeItem(KEY); btn.disabled = false; showForm(e.message + ' Lütfen yeniden giriş yapın.'); });
+        } else showForm();
+        document.getElementById('gateForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var token = this.token.value.trim(); if (!token) return;
+            btn.disabled = true; msg.className = 'gate-msg ok'; msg.textContent = 'Doğrulanıyor…';
+            try {
+                await check(token);
+                localStorage.setItem(KEY, JSON.stringify({ owner: OWNER, repo: REPO, branch: 'main', token: token }));
+                this.token.value = '';
+                startPanel();
+            } catch (err) { msg.className = 'gate-msg'; msg.textContent = err.message || 'GitHub\'a ulaşılamadı.'; }
+            btn.disabled = false;
+        });
+    })();
+    </script>
 </body>
 </html>

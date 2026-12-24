@@ -1,4 +1,4 @@
-// Bu dosya yönetim panelinden (admin.html) düzenlenir.
+// Bu dosya yönetim panelinden düzenlenir.
 // Son kayıt: 24.12.2026 10:59:10
 window.SITE_CONTENT = {
   "profile": {

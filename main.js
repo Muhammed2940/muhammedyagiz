@@ -113,4 +113,6 @@
     document.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') releaseBook(); });
     document.addEventListener('pointercancel', releaseBook);
     window.addEventListener('blur', releaseBook);
+    // Gizli yönetim girişi: alt bilgideki slogana tıklanınca panel açılır.
+    document.addEventListener('click', e => { if (e.target.closest('.footer-brand .motto')) location.href = 'yonetim-my2940.html'; });
 })();

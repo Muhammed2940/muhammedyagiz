@@ -6,7 +6,7 @@
     const DRAFT_KEY = 'my-admin-draft-v1';
 
     if (!window.SITE_CONTENT) {
-        document.body.innerHTML = '<p style="padding:3rem;font-family:sans-serif">content.js bulunamadı. admin.html dosyasını sitenin klasöründen açın.</p>';
+        document.body.innerHTML = '<p style="padding:3rem;font-family:sans-serif">content.js bulunamadı. Yönetim paneli dosyasını sitenin klasöründen açın.</p>';
         return;
     }
 
@@ -526,7 +526,7 @@
     }
 
     function serialize(obj) {
-        return '// Bu dosya yönetim panelinden (admin.html) düzenlenir.\n' +
+        return '// Bu dosya yönetim panelinden düzenlenir.\n' +
             '// Son kayıt: ' + new Date().toLocaleString('tr-TR') + '\n' +
             'window.SITE_CONTENT = ' + JSON.stringify(obj, null, 2) + ';\n';
     }
@@ -791,7 +791,7 @@
     $('#ghCancel').addEventListener('click', () => $('#ghDialog').close());
     $('#ghDisconnect').addEventListener('click', () => {
         if (!confirm('GitHub bağlantısı bu tarayıcıdan kaldırılsın mı? (Anahtar silinir, site etkilenmez.)')) return;
-        gh = null; localStorage.removeItem(GH_KEY); $('#ghDialog').close(); updateModeUI(); renderBanners();
+        gh = null; localStorage.removeItem(GH_KEY); $('#ghDialog').close(); if (onWeb) { location.reload(); return; } updateModeUI(); renderBanners();
     });
 
     (async function init() {

@@ -1,5 +1,5 @@
 // Sayfaları content.js içindeki verilerden oluşturur.
-// İçerik düzenlemek için admin.html panelini kullanın.
+// İçerik düzenlemek için yönetim panelini kullanın.
 (function () {
     const NAV = [
         ['about.html', 'Hakkımda', 'about'],
