@@ -1,5 +1,5 @@
 // Bu dosya yönetim panelinden düzenlenir.
-// Son kayıt: 24.12.2026 10:59:10
+// Son kayıt: 24.12.2026 13:09:23
 window.SITE_CONTENT = {
   "profile": {
     "name": "Muhammed Yağız",
@@ -111,7 +111,7 @@ window.SITE_CONTENT = {
     "kimdir": {
       "eyebrow": "Kısaca",
       "title": "Muhammed Yağız kimdir?",
-      "intro": "**Muhammed Yağız** (tam adıyla Muhammed Abdulbasit Yağız), Türk girişimci, yatırımcı, yazılım geliştirici ve yazardır. Hekzapot Software, Hacktapot Akademi ve Tekzon Teknoloji'nin kurucu ortağı; İlge Gençlik Bilişim Derneği'nin başkanı ve *Yektanın Dirilişi* romanının yazarıdır.",
+      "intro": "**Muhammed Yağız** (tam adıyla Muhammed Yağız), Türk girişimci, yatırımcı, yazılım geliştirici ve yazardır. Hekzapot Software, Hacktapot Akademi ve Tekzon Teknoloji'nin kurucu ortağı; İlge Gençlik Bilişim Derneği'nin başkanı ve *Yektanın Dirilişi* romanının yazarıdır.",
       "items": [
         {
           "label": "Girişimler",
