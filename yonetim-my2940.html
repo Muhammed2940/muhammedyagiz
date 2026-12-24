@@ -232,6 +232,7 @@
         .gate-card p { color: #9AA0AE; font-size: .9rem; line-height: 1.55; margin: 0 0 1.4rem; }
         .gate-card label { display: block; font-size: .78rem; letter-spacing: .04em; color: #C9CDD6; margin-bottom: .45rem; }
         .gate-card input { width: 100%; box-sizing: border-box; padding: .8rem .9rem; border-radius: 8px; border: 1px solid rgba(255,255,255,.14); background: #0E1320; color: #fff; font: inherit; }
+        .gate-card form[hidden], .gate-card[hidden] { display:none; }
         .gate-card input:focus { outline: 2px solid #C9A66B; outline-offset: 1px; border-color: transparent; }
         .gate-card button { width: 100%; margin-top: 1rem; padding: .85rem; border: 0; border-radius: 8px; background: #A07C45; color: #fff; font: 600 .95rem 'Inter', sans-serif; cursor: pointer; }
         .gate-card button:hover { background: #b08a50; }
@@ -243,16 +244,39 @@
         .gate-foot a:hover { text-decoration: underline; }
     </style>
     <div id="gate" hidden>
-        <form class="gate-card" id="gateForm" autocomplete="off">
+        <!-- Giriş: e-posta + şifre. GitHub anahtarı, bu ikisiyle şifrelenmiş olarak panel-key.json dosyasında durur. -->
+        <form class="gate-card" id="loginForm" autocomplete="on" hidden>
             <div class="gate-mark">MY</div>
             <h1>Yönetim Girişi</h1>
-            <p>Devam etmek için GitHub erişim anahtarınızı girin. Anahtar yalnızca bu tarayıcıda saklanır.</p>
-            <label for="gateToken">GitHub erişim anahtarı</label>
-            <input type="password" id="gateToken" name="token" placeholder="github_pat_…" required>
-            <button type="submit" id="gateBtn">Giriş Yap</button>
-            <div class="gate-msg" id="gateMsg" role="status"></div>
+            <p>Yönetim paneline e-posta adresiniz ve şifrenizle giriş yapın.</p>
+            <label for="lgEmail">E-posta</label>
+            <input type="email" id="lgEmail" name="email" autocomplete="username" required>
+            <label for="lgPass" style="margin-top:.9rem">Şifre</label>
+            <input type="password" id="lgPass" name="password" autocomplete="current-password" required>
+            <button type="submit">Giriş Yap</button>
+            <div class="gate-msg" role="status"></div>
             <div class="gate-foot">
                 <a href="/">← Siteye dön</a>
+                <a href="#" data-go="setup">Şifreyi değiştir</a>
+            </div>
+        </form>
+        <!-- İlk kurulum / şifre değiştirme: GitHub anahtarı yalnızca burada bir kez istenir. -->
+        <form class="gate-card" id="setupForm" autocomplete="off" hidden>
+            <div class="gate-mark">MY</div>
+            <h1>Panel Kurulumu</h1>
+            <p>Giriş için kullanacağınız e-posta ve şifreyi belirleyin. GitHub erişim anahtarı bir kez istenir ve bu şifreyle kilitlenerek saklanır.</p>
+            <label for="stEmail">E-posta</label>
+            <input type="email" id="stEmail" name="email" autocomplete="username" required>
+            <label for="stPass" style="margin-top:.9rem">Yeni şifre (en az 8 karakter)</label>
+            <input type="password" id="stPass" name="password" autocomplete="new-password" minlength="8" required>
+            <label for="stPass2" style="margin-top:.9rem">Yeni şifre (tekrar)</label>
+            <input type="password" id="stPass2" name="password2" autocomplete="new-password" minlength="8" required>
+            <label for="stToken" style="margin-top:.9rem">GitHub erişim anahtarı</label>
+            <input type="password" id="stToken" name="token" placeholder="github_pat_…" required>
+            <button type="submit">Kaydet ve Giriş Yap</button>
+            <div class="gate-msg" role="status"></div>
+            <div class="gate-foot">
+                <a href="#" data-go="login" id="backToLogin">← Girişe dön</a>
                 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Anahtar oluştur</a>
             </div>
         </form>
@@ -261,41 +285,98 @@
     <script src="content.js"></script>
     <script>
     (function () {
-        var KEY = 'my-admin-github-v1', OWNER = 'Muhammed2940', REPO = 'muhammedyagiz';
-        var gate = document.getElementById('gate'), msg = document.getElementById('gateMsg'), btn = document.getElementById('gateBtn');
+        var KEY = 'my-admin-github-v1', OWNER = 'Muhammed2940', REPO = 'muhammedyagiz', VAULT = 'panel-key.json', ITER = 600000;
+        var gate = document.getElementById('gate'), loginF = document.getElementById('loginForm'), setupF = document.getElementById('setupForm');
+        var enc = new TextEncoder(), dec = new TextDecoder();
+        var b64 = function (u8) { var s = ''; for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); };
+        var unb64 = function (s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); };
+        var hasVault = false;
+
         function startPanel() {
             document.body.classList.remove('locked'); gate.hidden = true;
             var s = document.createElement('script'); s.src = 'admin.js'; document.body.appendChild(s);
         }
-        async function check(token) {
-            var r; try { r = await fetch('https://api.github.com/repos/' + OWNER + '/' + REPO, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token } }); } catch (e) { throw new Error('GitHub\'a ulaşılamadı. İnternet bağlantınızı kontrol edin.'); }
-            if (r.status === 401) throw new Error('Anahtar geçersiz veya süresi dolmuş.');
-            if (!r.ok) throw new Error('Bu anahtarın sitenin deposuna erişimi yok.');
-            var j = await r.json();
-            if (j.permissions && !j.permissions.push) throw new Error('Bu anahtarın depoya yazma izni yok.');
-            return true;
+        function say(form, text, ok) { var m = form.querySelector('.gate-msg'); m.className = 'gate-msg' + (ok ? ' ok' : ''); m.textContent = text || ''; }
+        function show(which, text) {
+            gate.hidden = false; loginF.hidden = which !== 'login'; setupF.hidden = which !== 'setup';
+            document.getElementById('backToLogin').hidden = !hasVault;
+            var f = which === 'login' ? loginF : setupF; say(f, text); f.querySelector('input').focus();
         }
-        function showForm(text) { gate.hidden = false; msg.className = 'gate-msg'; msg.textContent = text || ''; document.getElementById('gateToken').focus(); }
+        async function deriveKey(email, password, salt) {
+            var base = await crypto.subtle.importKey('raw', enc.encode(email.trim().toLowerCase() + '\n' + password), 'PBKDF2', false, ['deriveKey']);
+            return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+        }
+        async function gh(path, token, opts) {
+            opts = opts || {};
+            var r; try { r = await fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + path, { method: opts.method || 'GET', cache: 'no-store', body: opts.body, headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token } }); }
+            catch (e) { throw new Error('GitHub\'a ulaşılamadı. İnternet bağlantınızı kontrol edin.'); }
+            return r;
+        }
+        async function checkToken(token) {
+            var r = await gh('', token);
+            if (r.status === 401) throw new Error('GitHub anahtarı geçersiz veya süresi dolmuş.');
+            if (!r.ok) throw new Error('Bu GitHub anahtarının sitenin deposuna erişimi yok.');
+            var j = await r.json();
+            if (j.permissions && !j.permissions.push) throw new Error('Bu GitHub anahtarının depoya yazma izni yok.');
+        }
+        function remember(token) { localStorage.setItem(KEY, JSON.stringify({ owner: OWNER, repo: REPO, branch: 'main', token: token })); }
+
+        // Giriş
+        loginF.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var btn = this.querySelector('button'); btn.disabled = true; say(this, 'Giriş yapılıyor…', true);
+            try {
+                var v = await (await fetch(VAULT + '?t=' + Date.now(), { cache: 'no-store' })).json();
+                var key = await deriveKey(this.email.value, this.password.value, unb64(v.salt));
+                var plain;
+                try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv) }, key, unb64(v.data)); }
+                catch (x) { throw new Error('E-posta veya şifre hatalı.'); }
+                var token = JSON.parse(dec.decode(plain)).token;
+                await checkToken(token);
+                remember(token); this.password.value = '';
+                startPanel();
+            } catch (err) { say(this, err.message || 'Giriş yapılamadı.'); }
+            btn.disabled = false;
+        });
+
+        // Kurulum / şifre değiştirme
+        setupF.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var f = this, btn = f.querySelector('button');
+            if (f.password.value !== f.password2.value) { say(f, 'Şifreler aynı değil.'); return; }
+            btn.disabled = true; say(f, 'GitHub anahtarı doğrulanıyor…', true);
+            try {
+                var token = f.token.value.trim();
+                await checkToken(token);
+                say(f, 'Şifreli anahtar kaydediliyor…', true);
+                var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+                var key = await deriveKey(f.email.value, f.password.value, salt);
+                var data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, enc.encode(JSON.stringify({ token: token }))));
+                var body = JSON.stringify({ v: 1, kdf: 'PBKDF2-SHA256', iter: ITER, salt: b64(salt), iv: b64(iv), data: b64(data) }, null, 1) + '\n';
+                var meta = await gh('/contents/' + VAULT + '?ref=main', token);
+                var sha = meta.ok ? (await meta.json()).sha : undefined;
+                var put = await gh('/contents/' + VAULT, token, { method: 'PUT', body: JSON.stringify({ message: 'Panel girişi güncellendi', branch: 'main', content: b64(enc.encode(body)), sha: sha }) });
+                if (!put.ok) throw new Error('Kayıt yapılamadı (GitHub ' + put.status + ').');
+                remember(token); f.reset();
+                startPanel();
+            } catch (err) { say(f, err.message || 'Kurulum yapılamadı.'); }
+            btn.disabled = false;
+        });
+
+        gate.addEventListener('click', function (e) { var a = e.target.closest('[data-go]'); if (a) { e.preventDefault(); show(a.dataset.go); } });
+
         // Bilgisayardaki klasörden (file://) açılınca giriş istenmez.
         if (!/^https?:$/.test(location.protocol)) { startPanel(); return; }
         document.body.classList.add('locked');
-        var saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-        if (saved && saved.token) {
-            gate.hidden = false; msg.className = 'gate-msg ok'; msg.textContent = 'Kayıtlı oturum doğrulanıyor…'; btn.disabled = true;
-            check(saved.token).then(startPanel).catch(function (e) { localStorage.removeItem(KEY); btn.disabled = false; showForm(e.message + ' Lütfen yeniden giriş yapın.'); });
-        } else showForm();
-        document.getElementById('gateForm').addEventListener('submit', async function (e) {
-            e.preventDefault();
-            var token = this.token.value.trim(); if (!token) return;
-            btn.disabled = true; msg.className = 'gate-msg ok'; msg.textContent = 'Doğrulanıyor…';
-            try {
-                await check(token);
-                localStorage.setItem(KEY, JSON.stringify({ owner: OWNER, repo: REPO, branch: 'main', token: token }));
-                this.token.value = '';
-                startPanel();
-            } catch (err) { msg.className = 'gate-msg'; msg.textContent = err.message || 'GitHub\'a ulaşılamadı.'; }
-            btn.disabled = false;
-        });
+        (async function () {
+            try { hasVault = (await fetch(VAULT + '?t=' + Date.now(), { cache: 'no-store' })).ok; } catch (e) {}
+            var saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+            if (saved && saved.token) {
+                try { await checkToken(saved.token); startPanel(); return; }
+                catch (e) { localStorage.removeItem(KEY); }
+            }
+            show(hasVault ? 'login' : 'setup', hasVault ? '' : 'Panel henüz kurulmamış. Bir kez kurulum yapın.');
+        })();
     })();
     </script>
 </body>
