@@ -49,6 +49,9 @@
         .folder.on .dot { background: #4CAF84; }
         .gh-link { width: 100%; justify-content: space-between; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-align: left; }
         .gh-link:hover { color: #fff; }
+        .logout-btn { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; margin-top: .8rem; padding: .6rem .8rem; border: 1px solid rgba(255,255,255,.16); border-radius: 6px; background: transparent; color: #E9EAEE; font: 500 .82rem 'Inter', sans-serif; cursor: pointer; }
+        .logout-btn:hover { background: rgba(180,35,24,.18); border-color: rgba(243,169,159,.5); color: #fff; }
+        .logout-btn[hidden] { display: none; }
         .gh-dialog { border: 0; border-radius: 12px; padding: 1.8rem; width: min(560px, 94vw); box-shadow: 0 30px 80px rgba(0,0,0,.35); }
         .gh-dialog::backdrop { background: rgba(14,19,32,.55); }
         .gh-dialog h2 { font-size: 1.15rem; margin-bottom: .6rem; display: flex; gap: .5rem; align-items: center; }
@@ -169,6 +172,7 @@
                 <div class="folder" id="folderState"><span class="dot"></span><span>Klasör bağlı değil</span></div>
                 <button type="button" class="folder gh-link" id="ghOpen"><span class="folder" id="ghState" style="margin:0"><span class="dot"></span><span>GitHub bağlı değil</span></span><i class="fa-solid fa-gear"></i></button>
                 <a href="index.html" target="_blank">Siteyi yeni sekmede aç ↗</a>
+                <button type="button" class="logout-btn" id="logoutBtn" title="Panelden çıkış yap" hidden><i class="fa-solid fa-right-from-bracket"></i> Çıkış Yap</button>
             </div>
         </aside>
 

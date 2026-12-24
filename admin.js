@@ -547,7 +547,7 @@
     async function save() {
         tidy();
         if (ghOn()) return publish();
-        if (onWeb) { toast('Yayınlamak için önce soldaki “GitHub Bağlantısı” ile depoyu bağlayın.', true); openGhDialog(); return; }
+        if (onWeb) { toast('Oturum süresi doldu, yeniden giriş yapın.', true); setTimeout(() => location.reload(), 1200); return; }
         if (!fsSupported) { download(); return; }
         if (!(await ensurePermission())) return;
         try {
@@ -578,7 +578,7 @@
     async function uploadImage(file, folder) {
         folder = folder || 'img';
         if (ghOn()) { try { return await ghUpload(file, folder); } catch (e) { toast('Dosya yüklenemedi: ' + e.message, true); return null; } }
-        if (onWeb) { toast('Dosya yüklemek için önce GitHub\'ı bağlayın.', true); return null; }
+        if (onWeb) { toast('Dosya yüklemek için yeniden giriş yapın.', true); return null; }
         if (!fsSupported) { toast('Görsel yüklemek için Chrome veya Edge kullanın. Ya da görseli klasöre kopyalayıp adını yazın.', true); return null; }
         if (!(await ensurePermission())) return null;
         try {
@@ -760,8 +760,8 @@
         if (ghOn()) {
             // GitHub bağlı: klasör uyarılarına gerek yok
         } else if (onWeb) {
-            b.append(h('div', { class: 'banner info' }, h('span', {}, 'Bu panelden canlı siteyi güncellemek için GitHub deponuzu bir kez bağlayın.'),
-                h('button', { class: 'btn btn-sm btn-primary', onclick: openGhDialog }, h('i', { class: 'fa-brands fa-github' }), ' GitHub\'ı Bağla')));
+            b.append(h('div', { class: 'banner info' }, h('span', {}, 'Oturum açık değil. Değişiklikleri yayınlamak için yeniden giriş yapın.'),
+                h('button', { class: 'btn btn-sm btn-primary', onclick: () => location.reload() }, h('i', { class: 'fa-solid fa-right-to-bracket' }), ' Giriş Yap')));
         } else if (!fsSupported) {
             b.append(h('div', { class: 'banner' }, h('span', {}, 'Bu tarayıcı dosyaya doğrudan kaydetmeyi desteklemiyor. “Kaydet” content.js dosyasını indirir; indirilen dosyayı sitenin klasörüne koymanız gerekir. Chrome veya Edge ile doğrudan kaydedebilirsiniz.')));
         } else if (!dirHandle) {
@@ -786,7 +786,15 @@
     });
     window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
-    $('#ghOpen').addEventListener('click', openGhDialog);
+    // Sitede (web) giriş e-posta/şifreyle yapılır; GitHub anahtar penceresi yalnızca bilgisayardaki klasörden açılınca kullanılır.
+    if (onWeb) { $('#ghOpen').disabled = true; $('#ghOpen').style.cursor = 'default'; const gi = $('#ghOpen .fa-gear'); if (gi) gi.remove(); }
+    else $('#ghOpen').addEventListener('click', openGhDialog);
+    $('#logoutBtn').hidden = !onWeb;
+    $('#logoutBtn').addEventListener('click', () => {
+        if (dirty && !confirm('Yayınlanmamış değişiklikleriniz var. Yine de çıkış yapılsın mı?')) return;
+        localStorage.removeItem(GH_KEY);
+        location.reload();
+    });
     $('#ghDialog form').addEventListener('submit', submitGhDialog);
     $('#ghCancel').addEventListener('click', () => $('#ghDialog').close());
     $('#ghDisconnect').addEventListener('click', () => {
